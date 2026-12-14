@@ -1,43 +1,47 @@
-# CTS GROC Prediction (Exploratory Analysis)
+# CTSprediction
 
-Code supporting a hypothesis-generating analysis of predictors of Global Rating of Change (GROC) at 24 weeks in carpal tunnel syndrome (CTS).
+Code for the development and internal validation of prediction models for **surgical deferral** and **global rating of change (GROC)** at six months in people waitlisted for carpal tunnel syndrome (CTS) surgery. This is a secondary analysis of a multicentre randomised trial comparing conservative care (education, splinting and home exercises) with waitlist control.
 
-## Main script
+## Contents
 
-Run `CTS - 260528 GROC.py`.
+| File | Purpose |
+|---|---|
+| `cts_prediction_pipeline.py` | Full analysis: model fitting, repeated cross-validation, bootstrap optimism correction, permutation test, sensitivity analyses, decision curve, sample-size calculation, figures and output tables |
+| `supplementary_figures.py` | Supplementary Figures S1 (correlations between candidate predictors) and S2 (BCTQ symptom severity by electrodiagnostic grade) |
+| `requirements.txt` | Python package versions used for the published analysis |
 
-## Setup
+## Models
 
-```bash
-pip install -r requirements.txt
-```
+- **Pre-specified ridge model (primary):** electrodiagnostic grade (Canterbury scale), BCTQ symptom severity, trial arm (conservative care vs waitlist control) and willingness to undergo surgery; logistic regression for deferral, linear regression for GROC.
+- **LASSO:** all 13 candidate predictor terms.
+- **Boruta:** predictor selection within each training fold, followed by unpenalised regression.
+- **Naive models:** training-fold event rate or mean, for comparison.
 
-Requires Python 3.9+ (tested with Anaconda).
-
-## How to run
-
-```bash
-python "CTS - 260528 GROC.py"
-```
-
-When prompted, select an Excel (`.xlsx`) file containing the study dataset. The script expects the column names defined in `src/data_config.py`.
-
-Model settings (e.g. cluster size, model type, cross-validation folds) can be changed in the `CONFIG` dictionary in `src/data_config.py`.
-
-## Analysis pipeline
-
-1. Missing-data summary and MICE imputation (`miceforest`)
-2. Spearman correlation and signal-to-noise ranking
-3. Boruta feature selection
-4. Leave-one-out personalised modelling using Gower-distance neighbour clusters
-5. Comparison of model RMSE against a naive (mean) baseline (paired *t*-test)
-
-## Outputs
-
-- `results/` — model and naive residuals (`.txt`)
-- `plots/` — decision-tree figures (when `model_name` is `"dt"`)
-- Interactive figures are displayed during the run
+Imputation, scaling, penalty tuning and predictor selection are all fitted within each training fold, so held-out participants never inform any fitted step.
 
 ## Data
 
-Patient-level data are **not** included in this repository. Access is restricted due to privacy and ethics requirements. Contact the authors to request data availability.
+The participant data are **not** included in this repository. The scripts expect an Excel file with the variables named in `load_data()` in `cts_prediction_pipeline.py`. Place it in this folder under the name given in `DATA_FILE`, or point to it with an environment variable:
+
+```bash
+export CTS_DATA="/path/to/data.xlsx"      # macOS / Linux
+set CTS_DATA=C:\path\to\data.xlsx          # Windows (cmd)
+```
+
+## Running
+
+```bash
+pip install -r requirements.txt
+
+python cts_prediction_pipeline.py --outcome deferral
+python cts_prediction_pipeline.py --outcome groc
+python supplementary_figures.py
+```
+
+Default settings match the published analysis: 50 repeats of 5-fold cross-validation (10 for Boruta), 200 bootstrap resamples and 200 permutations. Use `--jobs N` to run on N processor cores, and `--skip-boruta` for a faster run without the Boruta model.
+
+Results are written to `revision_outputs/deferral/` and `revision_outputs/groc/`: a `summary.md` report, CSV tables (cross-validated performance, optimism correction, permutation test, final model coefficients, selection frequencies, sensitivity analyses, performance by trial arm, decision curve, sample size) and the figures. The outputs contain participant-level predictions and are excluded from the repository by `.gitignore`.
+
+## Citation
+
+[Citation to be added on publication.]
