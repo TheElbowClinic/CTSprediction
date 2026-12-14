@@ -1,0 +1,17 @@
+# Participant data must never be committed
+*.xlsx
+*.xls
+*.csv
+*.sav
+*.dta
+
+# Outputs (contain participant-level predictions)
+revision_outputs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
